@@ -9,8 +9,10 @@
 
 #include <stdio.h>
 
+#include "controlvault3/ntid_sensor_controlvault3.hpp"
 #include "focaltech_moc/ntid_sensor_focaltech_moc.hpp"
 #include "goodix533c/ntid_sensor_goodix533c.hpp"
+#include "libfprint/ntid_sensor_libfprint.hpp"
 
 NTIDSensorRegistry &NTIDSensorRegistry::shared() {
     static NTIDSensorRegistry instance;
@@ -23,6 +25,10 @@ void NTIDSensorRegistry::registerBuiltInDrivers() {
     registerDriver(NTIDGoodix533cSensor::staticDescriptor(), []() { return std::make_unique<NTIDGoodix533cSensor>(); });
     registerDriver(NTIDFocaltechMocSensor::staticDescriptor(),
                    []() { return std::make_unique<NTIDFocaltechMocSensor>(); });
+    registerDriver(NTIDControlVault3Sensor::staticDescriptor(),
+                   []() { return std::make_unique<NTIDControlVault3Sensor>(); });
+    // Registered last so native IOKit drivers always win over the optional runtime libfprint fallback.
+    registerDriver(NTIDLibfprintSensor::staticDescriptor(), []() { return std::make_unique<NTIDLibfprintSensor>(); });
 }
 
 void NTIDSensorRegistry::registerDriver(const NTIDSensorDescriptor &desc, Factory factory) {
@@ -70,7 +76,7 @@ std::string NTIDSensorRegistry::formatSensorList() const {
             usbIds += idBuf;
         }
         if (usbIds.empty())
-            usbIds = "none";
+            usbIds = "dynamic";
         char line[320];
         snprintf(line,
                  sizeof(line),
